@@ -86,7 +86,7 @@
       </section>
 
       <section class="page" id="view-create">
-        <div class="page-head"><div><div class="eyebrow">01 / INTAKE & REGISTRATION</div><h2>Tiếp nhận và ghi nhận bản sao điện tử</h2><p>Chọn đúng loại văn bản, cung cấp thông tin chủ thể, tải bản sao điện tử đã ký số và ghi nhận Hash của bản sao lên Smart Contract.</p></div><span class="tagline">● Sepolia Testnet</span></div>
+        <div class="page-head"><div><div class="eyebrow">01 / INTAKE & REGISTRATION</div><h2>Tiếp nhận và ghi nhận bản sao điện tử</h2></div><span class="tagline">● Sepolia Testnet</span></div>
         <div class="grid two">
           <article class="card">
             <div class="card-head"><div><h3>Thông tin hồ sơ</h3><p>Mã hồ sơ được dùng để tạo documentId giống dự án React ban đầu.</p></div><div class="card-icon">▤</div></div>
@@ -103,17 +103,15 @@
               <div class="divider"></div>
               <div class="field"><label>BẢN CHÍNH / VĂN BẢN NGUỒN (TÙY CHỌN)</label><div class="upload" id="originalDrop"><div class="upload-ico">▧</div><b>Chọn hoặc kéo-thả bản chính tại đây</b><p>Sau khi giao dịch thành công, bản chính (nếu có) được lưu trong IndexedDB của trình duyệt hiện tại; không gửi lên máy chủ hoặc Blockchain.</p><label class="upload-label">Chọn bản chính<input id="originalFile" type="file"></label></div><div id="originalMeta"></div></div>
               <div class="field" style="margin-top:15px"><label>BẢN SAO ĐIỆN TỬ ĐÃ KÝ SỐ *</label><div class="upload" id="copyDrop"><div class="upload-ico">⇧</div><b>Kéo-thả bản sao điện tử cần ghi nhận</b><p>Hash được tính trên file này. Ưu tiên PDF đã ký số bằng chứng thư số phù hợp.</p><label class="upload-label">Chọn bản sao điện tử<input id="copyFile" type="file" required></label></div><div id="copyMeta"></div></div>
-              <label class="checkbox" style="margin-top:14px"><input id="uploadIpfs" type="checkbox" data-confirmed="no"><span><b>Tùy chọn:</b> tải bản sao điện tử (không phải bản chính) lên IPFS/Kubo sau khi tôi xác nhận cảnh báo quyền riêng tư. Mặc định tắt.</span></label>
+              <label class="checkbox" style="margin-top:14px"><input id="uploadIpfs" type="checkbox" data-confirmed="no"><span><b>Tùy chọn:</b> tải bản sao điện tử (không phải bản chính) lên IPFS/Kubo.</span></label>
               <div class="hashbox"><label>SHA-256 · BẢN SAO ĐIỆN TỬ</label><div class="hashvalue" id="copyHash">Chưa chọn bản sao điện tử.</div><div class="row between" style="margin-top:8px"><span class="muted" style="font-size:9px" id="hashState">Đang chờ tệp</span><button type="button" class="btn btn-quiet" id="copyHashBtn" disabled>Sao chép Hash</button></div></div>
               <div class="form-actions"><button class="btn btn-primary" type="submit" id="registerBtn" disabled>Ghi nhận lên Sepolia ↗</button><button type="button" class="btn btn-secondary" id="resetCreate">Làm mới biểu mẫu</button></div>
-              <p class="footnote">Giao dịch sẽ gửi <b>documentId + Hash SHA-256</b> vào Smart Contract. File gốc và file bản sao không được gửi vào calldata; giao dịch cần Sepolia test ETH để trả gas.</p>
             </form>
           </article>
           <article class="card"><div class="card-head"><div><h3>Thông tin ghi nhận</h3><p>Trạng thái sau khi gửi giao dịch và xác nhận block.</p></div><div class="card-icon">◷</div></div>
             <div id="createSummary" class="empty"><b>Chưa có hồ sơ mới</b>Chọn bản sao điện tử và kết nối MetaMask để bắt đầu.</div>
             <div id="createResult" class="result"></div>
             <div class="divider"></div>
-            <div class="notice">Chủ sở hữu on-chain trong Smart Contract gốc là địa chỉ ví gọi <span class="mono">registerDocument</span>. Địa chỉ này không tự chứng minh người cầm ví là chủ thể có thẩm quyền chứng thực.</div>
           </article>
         </div>
       </section>
@@ -136,11 +134,10 @@
             <div id="verifyResult" class="result"></div>
           </article>
         </div>
-        <p class="footnote">Kết quả “Hash trùng khớp” chứng minh byte của file trùng với Hash đã đăng ký ở phiên bản được chọn. Kết quả này không tự chứng minh nguồn gốc, nội dung đúng sự thật hoặc giá trị pháp lý của tài liệu; chữ ký số cần được thẩm định riêng.</p>
       </section>
 
       <section class="page" id="view-history">
-        <div class="page-head"><div><div class="eyebrow">03 / VERSION IMMUTABILITY</div><h2>Lịch sử phiên bản</h2><p>Lịch sử được đọc trực tiếp từ <span class="mono">getVersionHistory</span> của Smart Contract DocumentNotary.</p></div></div>
+        <div class="page-head"><div><div class="eyebrow">03 / VERSION IMMUTABILITY</div><h2>Lịch sử phiên bản</h2></div></div>
         <article class="card"><div class="card-head"><div><h3>Tra cứu lịch sử hồ sơ</h3><p>Nhập mã hồ sơ và tải dữ liệu phiên bản từ Blockchain.</p></div><div class="card-icon">◷</div></div>
           <div class="row"><div class="field" style="flex:1;min-width:220px"><label for="historyCode">MÃ HỒ SƠ</label><input id="historyCode" placeholder="VD: HS-2026-0001"></div><button class="btn btn-primary" id="historyBtn" style="align-self:flex-end">Đồng bộ lịch sử ↻</button></div>
           <div id="historySummary" style="margin-top:14px"></div><div class="divider"></div><div id="historyList" class="empty"><b>Chưa có dữ liệu lịch sử</b>Tra cứu mã hồ sơ để hiển thị phiên bản.</div>
@@ -154,7 +151,6 @@
             <div class="kv"><span>Trạng thái ví</span><b id="chainWallet">Chưa kết nối</b></div><div class="kv"><span>Địa chỉ ví</span><b class="mono" id="chainAccount">—</b></div><div class="kv"><span>Mạng</span><b id="chainNetwork">Ethereum Sepolia (yêu cầu)</b></div><div class="kv"><span>Chain ID</span><b>11155111 (0xaa36a7)</b></div>
             <div class="form-actions"><button class="btn btn-secondary" id="diagnoseWallet">Chẩn đoán MetaMask</button></div>
             <div id="walletDiagnostic" class="result"></div>
-            <div class="notice" style="margin-top:12px">Có thể mở trực tiếp bằng cách nhấn đúp file HTML (địa chỉ bắt đầu bằng <span class="mono">file://</span>), không cần VS Code hoặc Live Server. Để MetaMask được phép xuất hiện trong trang file://, bật một lần: Chrome → <span class="mono">chrome://extensions</span> → MetaMask → Chi tiết → bật <b>Cho phép truy cập URL tệp (Allow access to file URLs)</b>, sau đó tải lại trang. Đây là quyền bảo mật của trình duyệt, trang HTML không thể tự bật thay bạn.</div>
             <div class="field" style="margin-top:15px"><label for="contractAddress">ĐỊA CHỈ SMART CONTRACT</label><input id="contractAddress" spellcheck="false"></div>
             <div class="form-actions"><button class="btn btn-secondary" id="saveContract">Lưu địa chỉ</button><button class="btn btn-primary" id="checkContract">Kiểm tra Contract</button></div>
             <div id="contractCheck" class="result"></div>
@@ -165,11 +161,8 @@
             <div class="field"><label for="kuboUrl">KUBO RPC API URL</label><input id="kuboUrl" value="http://127.0.0.1:5001/api/v0" placeholder="http://127.0.0.1:5001/api/v0"><small>Cần cài và chạy Kubo/IPFS Desktop trên máy, đồng thời bật CORS cho origin đang chạy website.</small></div>
             <div class="form-actions"><button class="btn btn-secondary" id="saveKubo">Lưu URL Kubo</button><button class="btn btn-secondary" id="testKubo">Kiểm tra Kubo</button></div>
             <div id="kuboResult" class="result"></div>
-            <div class="callout warn" style="margin-top:15px"><b>Quyền riêng tư:</b> IPFS không phải kho riêng tư mặc định. File được thêm vào node có thể được chia sẻ qua mạng/gateway nếu được cung cấp. Chỉ tải bản sao đã được phép công khai hoặc đã mã hóa; không tải bản chính nhạy cảm. Mặc định ứng dụng không tải tệp lên IPFS.</div>
-            <div class="notice" style="margin-top:12px"><b>Thiết lập Kubo trên máy local:</b> chạy <span class="mono">ipfs daemon</span>. Nếu trình duyệt bị CORS chặn, thêm origin đang dùng vào Kubo, ví dụ khi dùng VS Code Live Server ở cổng 5500:<br><span class="mono">ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://127.0.0.1:5500","http://localhost:5500"]'</span><br><span class="mono">ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET","POST","PUT"]'</span><br>Sau đó khởi động lại daemon. Thay origin theo đúng địa chỉ Live Server.</div>
           </article>
         </div>
-        <div class="callout" style="margin-top:16px">Ứng dụng giữ nguyên Smart Contract ban đầu. Contract chỉ nhận documentId và SHA-256, không có trường CID; CID (nếu có) được giữ ở bộ nhớ cục bộ của trình duyệt. Muốn lưu CID và thông tin chữ ký số lâu dài on-chain cần nâng cấp và triển khai Smart Contract mới.</div>
       </section>
 
       <section class="page" id="view-scope">
@@ -185,7 +178,7 @@
           </article>
         </div>
       </section>
-      <footer class="footer"><b>BLOCKNOTARY · SINGLE-FILE HTML EDITION</b><span>Mở trực tiếp bằng trình duyệt · Ethereum Sepolia · SHA-256 · DocumentNotary</span></footer>
+      <footer class="footer"><b>BLOCKNOTARY · SINGLE-FILE HTML EDITION</b><span>Ethereum Sepolia · SHA-256 · DocumentNotary</span></footer>
     </div>
   </main>
 </div>
