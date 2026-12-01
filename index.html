@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="BlockNotary - Quản lý và xác minh bản sao điện tử có chữ ký số với dấu vết Blockchain.">
+  <title>BlockNotary | Công chứng tài liệu số bằng Blockchain</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.umd.min.js"></script>
+  <script>
+    // Dự phòng: nếu jsDelivr bị chặn thì tải ethers từ unpkg / cdnjs.
+    (function(){
+      if (window.ethers) return;
+      var urls = ['https://unpkg.com/ethers@6.13.4/dist/ethers.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js'];
+      (function next(i){
+        if (window.ethers || i >= urls.length) return;
+        var s = document.createElement('script'); s.src = urls[i];
+        s.onload = function(){ if (!window.ethers) next(i+1); };
+        s.onerror = function(){ next(i+1); };
+        document.head.appendChild(s);
+      })(0);
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/kubo-rpc-client@7.1.0/dist/index.min.js"></script>
+  <style>
+    :root{--bg:#0b1220;--panel:#111d2e;--panel2:#15243a;--line:#25364d;--text:#e8f0fa;--muted:#8da2ba;--soft:#b8c8d9;--blue:#66b8ff;--cyan:#5ee0d0;--green:#55d6a5;--red:#ff7585;--amber:#f4c56b;--shadow:0 18px 48px rgba(0,0,0,.22);--radius:18px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 12% 0%,rgba(36,104,160,.16),transparent 34%),var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.app{min-height:100vh;display:grid;grid-template-columns:260px minmax(0,1fr)}
+    .sidebar{position:sticky;top:0;height:100vh;padding:25px 17px 18px;border-right:1px solid var(--line);background:rgba(10,18,31,.92);backdrop-filter:blur(18px);display:flex;flex-direction:column;z-index:5}.brand{display:flex;gap:12px;align-items:center;padding:3px 9px 28px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#2f8bd6,#44d0c0);color:#061321;font-size:22px;font-weight:900;box-shadow:0 8px 24px rgba(55,177,205,.22)}.brand strong{display:block;font-size:16px;letter-spacing:.3px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-top:2px}.nav-label{color:#647d98;font-size:10px;font-weight:800;letter-spacing:1.7px;padding:11px 12px}.nav{display:grid;gap:6px}.nav button{display:flex;align-items:center;gap:12px;border:1px solid transparent;background:transparent;color:#9db0c5;text-align:left;border-radius:11px;padding:11px 12px;transition:.18s}.nav button:hover{background:#132238;color:var(--text)}.nav button.active{background:linear-gradient(100deg,rgba(65,145,207,.2),rgba(48,184,174,.08));border-color:rgba(92,177,229,.22);color:#dff4ff}.nav .ico{width:22px;text-align:center;font-size:17px}.side-foot{margin-top:auto;border:1px solid var(--line);border-radius:14px;padding:13px;background:rgba(18,33,52,.65)}.side-foot b{display:block;font-size:11px}.side-foot p{color:var(--muted);font-size:10px;margin:5px 0 0;line-height:1.6}
+    .main{min-width:0}.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(18px,3vw,42px);border-bottom:1px solid var(--line);background:rgba(11,18,32,.66);backdrop-filter:blur(18px);position:sticky;top:0;z-index:4}.crumb{color:var(--muted);font-size:11px}.topbar h1{font-size:17px;margin:2px 0 0;letter-spacing:.1px}.top-actions{display:flex;align-items:center;gap:10px}.network-pill,.wallet-pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:#b4c6d8;background:rgba(18,32,51,.8);font-size:11px;white-space:nowrap}.network-pill i{display:inline-block;width:7px;height:7px;background:var(--amber);border-radius:50%;margin-right:7px}.network-pill.online i{background:var(--green);box-shadow:0 0 10px rgba(85,214,165,.7)}.btn{border:1px solid transparent;border-radius:10px;padding:10px 14px;font-weight:750;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.18s}.btn:disabled{opacity:.45;cursor:not-allowed}.btn-primary{background:linear-gradient(120deg,#388fdb,#35bcb1);color:#061624;box-shadow:0 8px 22px rgba(37,151,190,.18)}.btn-primary:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}.btn-secondary{background:#17283d;border-color:#30465f;color:#d8e7f5}.btn-secondary:hover:not(:disabled){background:#20364f}.btn-quiet{background:transparent;border-color:var(--line);color:var(--soft)}.btn-danger{background:rgba(157,49,67,.15);border-color:rgba(255,117,133,.25);color:#ff9ba7}
+    .content{padding:30px clamp(18px,3vw,42px) 52px;max-width:1580px;margin:auto}.page{display:none;animation:fade .22s ease}.page.active{display:block}@keyframes fade{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:2px 0 22px}.eyebrow{color:#70c9da;font-size:10px;font-weight:850;letter-spacing:1.8px}.page-head h2{font-size:25px;line-height:1.2;margin:7px 0 7px;letter-spacing:-.5px}.page-head p{color:var(--muted);font-size:12px;margin:0;max-width:760px}.grid{display:grid;gap:16px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:19px 0}.stat,.card{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(150deg,rgba(20,36,57,.94),rgba(15,27,44,.94));box-shadow:var(--shadow)}.stat{padding:17px 18px;position:relative;overflow:hidden}.stat:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;background:rgba(76,174,224,.055);right:-35px;top:-40px}.stat label{display:block;color:#8ea5bd;font-size:10px;font-weight:800;letter-spacing:1.15px}.stat strong{display:block;font-size:26px;margin:9px 0 3px;letter-spacing:-.5px}.stat small{color:var(--muted);font-size:10px}.stat .accent{color:var(--cyan)}.hero{border:1px solid rgba(86,169,220,.2);border-radius:22px;padding:26px 28px;background:radial-gradient(ellipse at 87% 24%,rgba(66,193,191,.15),transparent 34%),linear-gradient(110deg,#14263c,#11243a 56%,#123344);display:flex;justify-content:space-between;gap:20px;align-items:center;overflow:hidden;position:relative}.hero h2{font-size:27px;line-height:1.2;margin:8px 0 10px;max-width:650px}.hero h2 span{color:#73e0d0}.hero p{max-width:680px;color:#a2b8cd;font-size:12px;margin:0 0 18px}.hero-art{width:175px;height:145px;flex:0 0 175px;position:relative;display:grid;place-items:center}.ring{position:absolute;border:1px solid rgba(108,218,224,.35);border-radius:50%;inset:7px 15px;transform:rotate(-24deg)}.ring.r2{inset:19px 1px;transform:rotate(32deg);border-color:rgba(84,165,226,.38)}.core{width:66px;height:66px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#4da8df,#47d0bd);color:#082031;font-size:31px;box-shadow:0 0 35px rgba(79,207,198,.25)}.hero-foot{display:flex;gap:10px;flex-wrap:wrap}.section-title{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px}.section-title h3{font-size:14px;margin:0}.section-title span{color:var(--muted);font-size:10px}.two{grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr)}.card{padding:20px}.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:17px}.card-head h3{font-size:14px;margin:0 0 4px}.card-head p{font-size:10px;color:var(--muted);margin:0;line-height:1.6}.card-icon{width:34px;height:34px;border-radius:11px;background:rgba(63,156,204,.13);display:grid;place-items:center;color:#75d0e4;font-size:16px;flex:0 0 auto}.callout{padding:13px 14px;border:1px solid rgba(94,224,208,.18);border-radius:12px;background:rgba(29,119,111,.1);color:#a7d9d5;font-size:11px;line-height:1.7}.callout.warn{border-color:rgba(244,197,107,.2);background:rgba(142,102,37,.1);color:#e3c58d}.callout.danger{border-color:rgba(255,117,133,.2);background:rgba(145,43,61,.1);color:#f1a5ad}.muted{color:var(--muted)}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:10px;font-weight:800;color:#b7c8d9;letter-spacing:.3px}.field input,.field select,.field textarea{width:100%;min-width:0;border:1px solid #30455d;border-radius:10px;background:#0d1929;color:var(--text);padding:11px 12px;outline:none;font-size:12px}.field textarea{min-height:78px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#54b9d7;box-shadow:0 0 0 3px rgba(84,185,215,.1)}.field small{color:#8096ad;font-size:9px;line-height:1.5}.upload{border:1px dashed #45617e;border-radius:14px;padding:18px;text-align:center;background:rgba(7,17,30,.38);transition:.18s}.upload.drag{border-color:var(--cyan);background:rgba(44,143,141,.12)}.upload .upload-ico{font-size:25px;color:#79d8e0}.upload b{display:block;margin:5px 0 3px;font-size:12px}.upload p{font-size:10px;color:var(--muted);margin:0 0 12px}.upload input{display:none}.upload-label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:#1a3048;border:1px solid #35516e;color:#cde1f2;border-radius:9px;padding:8px 12px;font-size:10px;font-weight:750}.fileline{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:rgba(8,18,30,.45)}.filebadge{width:32px;height:32px;display:grid;place-items:center;background:#1d3b50;color:#8cd6e4;border-radius:9px;font-size:10px;font-weight:900}.fileline strong{font-size:10px;display:block;overflow-wrap:anywhere}.fileline small{font-size:9px;color:var(--muted)}.fileline .remove{margin-left:auto;border:0;color:#ff98a4;background:transparent;font-size:18px}.hashbox{border:1px solid rgba(103,180,224,.2);background:rgba(5,16,28,.62);border-radius:11px;padding:12px;margin-top:12px}.hashbox label{font-size:9px;letter-spacing:1.1px;color:#80c4dc;font-weight:850}.hashvalue{font:10px/1.7 ui-monospace,Consolas,monospace;color:#a8dae6;overflow-wrap:anywhere;margin-top:6px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row.between{justify-content:space-between}.divider{height:1px;background:var(--line);margin:18px 0}.form-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:17px}.drop-hint{font-size:9px;color:var(--muted);margin-top:7px}
+    .connection-status{display:none;margin:0 0 16px;padding:13px 15px;border:1px solid rgba(102,184,255,.28);border-radius:12px;background:rgba(42,108,160,.14);color:#c5e4fa;font-size:12px;line-height:1.65;overflow-wrap:anywhere}.connection-status.show{display:block}.connection-status.error{border-color:rgba(255,117,133,.35);background:rgba(145,43,61,.16);color:#ffd0d5}.connection-status.success{border-color:rgba(85,214,165,.3);background:rgba(37,131,95,.15);color:#b9f0d7}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:13px}.table{width:100%;border-collapse:collapse;min-width:690px}.table th,.table td{text-align:left;padding:12px 13px;border-bottom:1px solid rgba(47,67,91,.65);font-size:10px;vertical-align:top}.table th{color:#8fa8c0;background:#122239;font-weight:850;letter-spacing:.5px}.table td{color:#c5d5e5}.table tr:last-child td{border-bottom:0}.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(90,194,156,.18);background:rgba(37,131,95,.12);color:#91e0bf;padding:4px 8px;border-radius:999px;font-size:9px;white-space:nowrap}.pill.warn{border-color:rgba(244,197,107,.2);background:rgba(151,109,41,.12);color:#e6c88c}.pill.bad{border-color:rgba(255,117,133,.2);background:rgba(145,43,61,.12);color:#f2a0aa}.empty{border:1px dashed #334b65;border-radius:13px;padding:26px 15px;text-align:center;color:var(--muted);font-size:11px}.empty b{display:block;color:#c4d4e3;font-size:12px;margin-bottom:5px}.result{display:none;padding:14px;border-radius:12px;margin-top:14px;font-size:11px;line-height:1.7}.result.show{display:block}.result.ok{border:1px solid rgba(85,214,165,.24);background:rgba(37,131,95,.13);color:#a5e6ca}.result.no{border:1px solid rgba(255,117,133,.24);background:rgba(145,43,61,.13);color:#f1abb3}.result.info{border:1px solid rgba(102,184,255,.22);background:rgba(42,108,160,.13);color:#abd7f4}.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid rgba(52,73,98,.5)}.kv:last-child{border:0}.kv span{font-size:10px;color:var(--muted)}.kv b{font-size:10px;color:#cbdbea;font-weight:650;overflow-wrap:anywhere}.timeline{display:grid;gap:0}.timeline-item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:11px;padding:0 0 18px}.rail{position:relative;display:flex;justify-content:center}.rail:after{content:"";position:absolute;top:13px;bottom:-2px;width:1px;background:#355a72}.timeline-item:last-child .rail:after{display:none}.dot{width:10px;height:10px;border-radius:50%;background:#64d8cd;border:2px solid #153f4c;box-shadow:0 0 0 3px rgba(94,224,208,.09);margin-top:3px;z-index:1}.timeline-body{border:1px solid var(--line);background:rgba(8,20,34,.4);border-radius:12px;padding:13px}.timeline-body strong{font-size:11px}.timeline-body small{font-size:9px;color:var(--muted)}.timeline-body p{font:9px/1.7 ui-monospace,Consolas,monospace;color:#9ed6e4;overflow-wrap:anywhere;margin:8px 0}.notice{padding:11px 13px;border-left:3px solid #58b8d8;border-radius:0 9px 9px 0;background:rgba(47,118,156,.1);color:#9ebbd0;font-size:10px;line-height:1.7}.footnote{font-size:9px;color:#778ca3;line-height:1.7;margin-top:16px}.tagline{display:inline-flex;align-items:center;gap:6px;font-size:9px;color:#9ac4d9;background:rgba(54,135,172,.12);border:1px solid rgba(78,171,212,.18);padding:5px 8px;border-radius:99px}.toast{position:fixed;right:20px;bottom:20px;z-index:20;max-width:min(430px,calc(100vw - 40px));padding:13px 16px;border:1px solid #3a6681;border-radius:12px;background:#13283d;color:#dcecf7;box-shadow:0 15px 40px rgba(0,0,0,.35);font-size:11px;display:none}.toast.show{display:block;animation:fade .2s}.toast.error{border-color:#98505e;background:#351d2a}.small-link{font-size:10px}.checkbox{display:flex;gap:9px;align-items:flex-start;color:#adc0d2;font-size:10px;line-height:1.6}.checkbox input{margin-top:3px;accent-color:#55c8c6}.footer{margin-top:32px;padding:16px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#70859b;font-size:9px}.mobile-brand{display:none}
+    @media(max-width:1100px){.app{grid-template-columns:220px minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+    @media(max-width:760px){.app{display:block}.sidebar{position:relative;height:auto;padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:2px 4px 11px}.brand-mark{width:34px;height:34px}.nav-label,.side-foot{display:none}.nav{display:flex;overflow:auto;gap:5px}.nav button{flex:0 0 auto;padding:8px 10px;font-size:10px}.nav .ico{font-size:14px}.topbar{height:auto;min-height:65px;padding:11px 15px}.topbar h1{font-size:14px}.crumb{display:none}.network-pill{display:none}.top-actions{gap:6px}.wallet-pill{display:none}.content{padding:20px 14px 36px}.hero{padding:21px}.hero h2{font-size:22px}.hero-art{width:85px;flex-basis:85px;transform:scale(.75);margin-left:-35px}.page-head{display:block}.page-head .row{margin-top:12px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.kv{grid-template-columns:112px 1fr}.card{padding:15px}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:21px}.footer{display:block}.footer span{display:block;margin-top:5px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">⬡</div><div><strong>BlockNotary</strong><small>DIGITAL DOCUMENT TRUST</small></div></div>
+    <div class="nav-label">KHÔNG GIAN LÀM VIỆC</div>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <button class="active" data-view="dashboard"><span class="ico">▦</span>Tổng quan</button>
+      <button data-view="create"><span class="ico">＋</span>Tiếp nhận & chứng thực</button>
+      <button data-view="verify"><span class="ico">⌕</span>Xác minh tài liệu</button>
+      <button data-view="history"><span class="ico">◷</span>Lịch sử phiên bản</button>
+      <button data-view="chain"><span class="ico">⬡</span>Blockchain & IPFS</button>
+      <button data-view="scope"><span class="ico">▤</span>Phạm vi đề tài</button>
+    </nav>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><div class="crumb">BLOCKNOTARY / <span id="crumbName">TỔNG QUAN</span></div><h1>Công chứng tài liệu số bằng Blockchain</h1></div>
+      <div class="top-actions"><span class="network-pill" id="networkPill"><i></i><span id="networkText">Chưa kết nối Sepolia</span></span><span class="wallet-pill" id="walletShort">Chưa kết nối ví</span><button class="btn btn-primary" id="connectBtn">Kết nối MetaMask ↗</button></div>
+    </header>
+    <div class="content">
+      <div id="walletConnectionStatus" class="connection-status" role="status" aria-live="polite" hidden></div>
+      <section class="page active" id="view-dashboard">
+        <div class="hero">
+          <div><div class="eyebrow">ELECTRONIC COPY · DIGITAL SIGNATURE · BLOCKCHAIN</div><h2>Xác thực bản sao điện tử.<br><span>Lưu vết minh bạch trên Blockchain.</span></h2><p>Quản lý hồ sơ bản sao điện tử có chữ ký số, ghi dấu vân tay SHA-256 lên Ethereum Sepolia và đối chiếu tính toàn vẹn của từng phiên bản.</p><div class="hero-foot"><button class="btn btn-primary" data-go="create">＋ Tiếp nhận tài liệu</button><button class="btn btn-secondary" data-go="verify">⌕ Xác minh tài liệu</button></div></div>
+          <div class="hero-art" aria-hidden="true"><div class="ring"></div><div class="ring r2"></div><div class="core">⬡</div></div>
+        </div>
+        <div class="grid stats">
+          <article class="stat"><label>HỒ SƠ ĐANG TRA CỨU</label><strong id="statDocs">—</strong><small id="statDocHint">Chưa tra cứu hồ sơ</small></article>
+          <article class="stat"><label>PHIÊN BẢN ON-CHAIN</label><strong id="statVersions">—</strong><small>Trong hồ sơ hiện tại</small></article>
+          <article class="stat"><label>TRẠNG THÁI VÍ</label><strong class="accent" id="statWallet">OFFLINE</strong><small id="statWalletHint">Chưa kết nối MetaMask</small></article>
+          <article class="stat"><label>MẠNG BLOCKCHAIN</label><strong class="accent">SEPOLIA</strong><small>Chain ID · 11155111</small></article>
+        </div>
+        <div class="grid two">
+          <article class="card"><div class="card-head"><div><h3>Quy trình nghiệp vụ</h3><p>Đúng trọng tâm bản sao điện tử và chữ ký số theo nội dung giảng viên cung cấp.</p></div><div class="card-icon">◎</div></div>
+            <div class="kv"><span>01 · Tiếp nhận</span><b>Tiếp nhận bản chính / văn bản nguồn và bản sao điện tử</b></div>
+            <div class="kv"><span>02 · Ký số</span><b>Văn bản được ký bởi chủ thể có thẩm quyền — kiểm tra PKI riêng</b></div>
+            <div class="kv"><span>03 · Dấu vân tay</span><b>Tính SHA-256 trên bản sao điện tử cần ghi nhận</b></div>
+            <div class="kv"><span>04 · Blockchain</span><b>Ghi Hash, ví đăng ký, timestamp và lịch sử phiên bản</b></div>
+            <div class="kv"><span>05 · Xác minh</span><b>Kéo-thả tệp để so sánh Hash với dữ liệu trên chuỗi</b></div>
+          </article>
+          <article class="card"><div class="card-head"><div><h3>Kết nối hệ thống</h3><p>Trạng thái của ví, mạng và Smart Contract đang cấu hình.</p></div><div class="card-icon">⬡</div></div>
+            <div class="kv"><span>Ví MetaMask</span><b id="dashWallet">Chưa kết nối</b></div>
+            <div class="kv"><span>Ethereum Sepolia</span><b id="dashChain">Chưa kiểm tra</b></div>
+            <div class="kv"><span>Smart Contract</span><b class="mono" id="dashContract">0x8176…AdfAfaB</b></div>
+            <div class="kv"><span>Giao dịch gần nhất</span><b class="mono" id="dashTx">Chưa có</b></div>
+            <div class="form-actions"><button class="btn btn-secondary" data-go="chain">Chi tiết kết nối →</button><a class="small-link" href="https://sepolia.etherscan.io" target="_blank" rel="noopener">Sepolia Explorer ↗</a></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="page" id="view-create">
+        <div class="page-head"><div><div class="eyebrow">01 / INTAKE & REGISTRATION</div><h2>Tiếp nhận và ghi nhận bản sao điện tử</h2><p>Chọn đúng loại văn bản, cung cấp thông tin chủ thể, tải bản sao điện tử đã ký số và ghi nhận Hash của bản sao lên Smart Contract.</p></div><span class="tagline">● Sepolia Testnet</span></div>
+        <div class="grid two">
+          <article class="card">
+            <div class="card-head"><div><h3>Thông tin hồ sơ</h3><p>Mã hồ sơ được dùng để tạo documentId giống dự án React ban đầu.</p></div><div class="card-icon">▤</div></div>
+            <form id="createForm">
+              <div class="form-grid">
+                <div class="field"><label for="docCode">MÃ HỒ SƠ *</label><input id="docCode" required maxlength="80" placeholder="VD: HS-2026-0001"><small>Mã này phải giống nhau khi tra cứu hoặc xác minh hồ sơ.</small></div>
+                <div class="field"><label for="docType">PHÂN LOẠI TÀI LIỆU *</label><select id="docType" required><option value="copy-from-original">Bản sao điện tử từ bản chính</option><option value="electronic-copy">Bản sao y chữ ký số (Nghị định 30/2020/NĐ-CP)</option></select><small>Hai loại khái niệm được giảng viên gửi.</small></div>
+                <div class="field"><label for="docTitle">TÊN TÀI LIỆU *</label><input id="docTitle" required placeholder="VD: Bản sao bằng tốt nghiệp"></div>
+                <div class="field"><label for="recipient">NGƯỜI NHẬN BẢN SAO</label><input id="recipient" placeholder="Họ tên người nhận"></div>
+                <div class="field"><label for="authority">CƠ QUAN / ĐƠN VỊ GHI TRÊN HỒ SƠ</label><input id="authority" placeholder="Tên cơ quan, tổ chức"></div>
+                <div class="field"><label for="signerName">NGƯỜI KÝ (THÔNG TIN KHAI BÁO)</label><input id="signerName" placeholder="Họ tên người ký số"></div>
+                <div class="field full"><label for="recordNote">GHI CHÚ</label><textarea id="recordNote" placeholder="Thông tin mô tả bổ sung (không ghi dữ liệu nhạy cảm không cần thiết)"></textarea></div>
+              </div>
+              <div class="divider"></div>
+              <div class="field"><label>BẢN CHÍNH / VĂN BẢN NGUỒN (TÙY CHỌN)</label><div class="upload" id="originalDrop"><div class="upload-ico">▧</div><b>Chọn hoặc kéo-thả bản chính tại đây</b><p>Sau khi giao dịch thành công, bản chính (nếu có) được lưu trong IndexedDB của trình duyệt hiện tại; không gửi lên máy chủ hoặc Blockchain.</p><label class="upload-label">Chọn bản chính<input id="originalFile" type="file"></label></div><div id="originalMeta"></div></div>
+              <div class="field" style="margin-top:15px"><label>BẢN SAO ĐIỆN TỬ ĐÃ KÝ SỐ *</label><div class="upload" id="copyDrop"><div class="upload-ico">⇧</div><b>Kéo-thả bản sao điện tử cần ghi nhận</b><p>Hash được tính trên file này. Ưu tiên PDF đã ký số bằng chứng thư số phù hợp.</p><label class="upload-label">Chọn bản sao điện tử<input id="copyFile" type="file" required></label></div><div id="copyMeta"></div></div>
+              <label class="checkbox" style="margin-top:14px"><input id="uploadIpfs" type="checkbox" data-confirmed="no"><span><b>Tùy chọn:</b> tải bản sao điện tử (không phải bản chính) lên IPFS/Kubo sau khi tôi xác nhận cảnh báo quyền riêng tư. Mặc định tắt.</span></label>
+              <div class="hashbox"><label>SHA-256 · BẢN SAO ĐIỆN TỬ</label><div class="hashvalue" id="copyHash">Chưa chọn bản sao điện tử.</div><div class="row between" style="margin-top:8px"><span class="muted" style="font-size:9px" id="hashState">Đang chờ tệp</span><button type="button" class="btn btn-quiet" id="copyHashBtn" disabled>Sao chép Hash</button></div></div>
+              <div class="form-actions"><button class="btn btn-primary" type="submit" id="registerBtn" disabled>Ghi nhận lên Sepolia ↗</button><button type="button" class="btn btn-secondary" id="resetCreate">Làm mới biểu mẫu</button></div>
+              <p class="footnote">Giao dịch sẽ gửi <b>documentId + Hash SHA-256</b> vào Smart Contract. File gốc và file bản sao không được gửi vào calldata; giao dịch cần Sepolia test ETH để trả gas.</p>
+            </form>
+          </article>
+          <article class="card"><div class="card-head"><div><h3>Thông tin ghi nhận</h3><p>Trạng thái sau khi gửi giao dịch và xác nhận block.</p></div><div class="card-icon">◷</div></div>
+            <div id="createSummary" class="empty"><b>Chưa có hồ sơ mới</b>Chọn bản sao điện tử và kết nối MetaMask để bắt đầu.</div>
+            <div id="createResult" class="result"></div>
+            <div class="divider"></div>
+            <div class="notice">Chủ sở hữu on-chain trong Smart Contract gốc là địa chỉ ví gọi <span class="mono">registerDocument</span>. Địa chỉ này không tự chứng minh người cầm ví là chủ thể có thẩm quyền chứng thực.</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="page" id="view-verify">
+        <div class="page-head"><div><div class="eyebrow">02 / DOCUMENT VERIFICATION</div><h2>Xác minh bản sao điện tử</h2><p>Tra cứu hồ sơ trên Sepolia, kéo-thả tài liệu cần kiểm tra và đối chiếu SHA-256 với phiên bản đã ghi nhận.</p></div></div>
+        <div class="grid two">
+          <article class="card"><div class="card-head"><div><h3>Bước 1 · Tra cứu hồ sơ</h3><p>Nhập mã hồ sơ ban đầu để tạo lại documentId.</p></div><div class="card-icon">⌕</div></div>
+            <div class="field"><label for="verifyCode">MÃ HỒ SƠ</label><input id="verifyCode" placeholder="VD: HS-2026-0001"></div>
+            <div class="form-actions"><button class="btn btn-primary" id="lookupBtn">Tra cứu Blockchain ↗</button></div>
+            <div id="lookupResult" class="result"></div>
+            <div id="verifyDocMeta" style="margin-top:12px"></div>
+          </article>
+          <article class="card"><div class="card-head"><div><h3>Bước 2 · Chọn file kiểm tra</h3><p>File được băm trực tiếp trên thiết bị, không tải lên máy chủ.</p></div><div class="card-icon">⇧</div></div>
+            <div class="upload" id="verifyDrop"><div class="upload-ico">⇧</div><b>Kéo-thả file cần xác minh</b><p>Chọn đúng bản sao điện tử đã được ghi nhận.</p><label class="upload-label">Chọn file<input id="verifyFile" type="file"></label></div>
+            <div id="verifyFileMeta"></div>
+            <div class="hashbox"><label>HASH TỆP ĐANG KIỂM TRA</label><div class="hashvalue" id="verifyHash">Chưa chọn file.</div></div>
+            <div class="field" style="margin-top:14px"><label for="verifyVersion">PHIÊN BẢN CẦN ĐỐI CHIẾU</label><select id="verifyVersion" disabled><option value="">Tra cứu hồ sơ trước</option></select></div>
+            <div class="form-actions"><button class="btn btn-primary" id="verifyBtn" disabled>Xác minh tính toàn vẹn ✓</button></div>
+            <div id="verifyResult" class="result"></div>
+          </article>
+        </div>
+        <p class="footnote">Kết quả “Hash trùng khớp” chứng minh byte của file trùng với Hash đã đăng ký ở phiên bản được chọn. Kết quả này không tự chứng minh nguồn gốc, nội dung đúng sự thật hoặc giá trị pháp lý của tài liệu; chữ ký số cần được thẩm định riêng.</p>
+      </section>
+
+      <section class="page" id="view-history">
+        <div class="page-head"><div><div class="eyebrow">03 / VERSION IMMUTABILITY</div><h2>Lịch sử phiên bản</h2><p>Lịch sử được đọc trực tiếp từ <span class="mono">getVersionHistory</span> của Smart Contract DocumentNotary.</p></div></div>
+        <article class="card"><div class="card-head"><div><h3>Tra cứu lịch sử hồ sơ</h3><p>Nhập mã hồ sơ và tải dữ liệu phiên bản từ Blockchain.</p></div><div class="card-icon">◷</div></div>
+          <div class="row"><div class="field" style="flex:1;min-width:220px"><label for="historyCode">MÃ HỒ SƠ</label><input id="historyCode" placeholder="VD: HS-2026-0001"></div><button class="btn btn-primary" id="historyBtn" style="align-self:flex-end">Đồng bộ lịch sử ↻</button></div>
+          <div id="historySummary" style="margin-top:14px"></div><div class="divider"></div><div id="historyList" class="empty"><b>Chưa có dữ liệu lịch sử</b>Tra cứu mã hồ sơ để hiển thị phiên bản.</div>
+        </article>
+      </section>
+
+      <section class="page" id="view-chain">
+        <div class="page-head"><div><div class="eyebrow">04 / WEB3 INFRASTRUCTURE</div><h2>Blockchain, MetaMask và IPFS</h2><p>Kiểm tra mạng Sepolia, địa chỉ hợp đồng kế thừa từ source gốc và cấu hình Kubo RPC tùy chọn.</p></div></div>
+        <div class="grid two">
+          <article class="card"><div class="card-head"><div><h3>Ví và Smart Contract</h3><p>Ứng dụng sử dụng địa chỉ Contract và ABI lấy từ blocknotary.rar.</p></div><div class="card-icon">⬡</div></div>
+            <div class="kv"><span>Trạng thái ví</span><b id="chainWallet">Chưa kết nối</b></div><div class="kv"><span>Địa chỉ ví</span><b class="mono" id="chainAccount">—</b></div><div class="kv"><span>Mạng</span><b id="chainNetwork">Ethereum Sepolia (yêu cầu)</b></div><div class="kv"><span>Chain ID</span><b>11155111 (0xaa36a7)</b></div>
+            <div class="form-actions"><button class="btn btn-secondary" id="diagnoseWallet">Chẩn đoán MetaMask</button></div>
+            <div id="walletDiagnostic" class="result"></div>
+            <div class="notice" style="margin-top:12px">Có thể mở trực tiếp bằng cách nhấn đúp file HTML (địa chỉ bắt đầu bằng <span class="mono">file://</span>), không cần VS Code hoặc Live Server. Để MetaMask được phép xuất hiện trong trang file://, bật một lần: Chrome → <span class="mono">chrome://extensions</span> → MetaMask → Chi tiết → bật <b>Cho phép truy cập URL tệp (Allow access to file URLs)</b>, sau đó tải lại trang. Đây là quyền bảo mật của trình duyệt, trang HTML không thể tự bật thay bạn.</div>
+            <div class="field" style="margin-top:15px"><label for="contractAddress">ĐỊA CHỈ SMART CONTRACT</label><input id="contractAddress" spellcheck="false"></div>
+            <div class="form-actions"><button class="btn btn-secondary" id="saveContract">Lưu địa chỉ</button><button class="btn btn-primary" id="checkContract">Kiểm tra Contract</button></div>
+            <div id="contractCheck" class="result"></div>
+            <div class="kv" style="margin-top:12px"><span>Mã giao dịch gần nhất</span><b class="mono" id="lastTx">—</b></div>
+            <a class="small-link" id="contractExplorer" href="https://sepolia.etherscan.io" target="_blank" rel="noopener">Mở Etherscan ↗</a>
+          </article>
+          <article class="card"><div class="card-head"><div><h3>IPFS · Kubo RPC Client</h3><p>Tích hợp thư viện tham chiếu js-kubo-rpc-client để tải bản sao lên node Kubo nếu người dùng chủ động bật.</p></div><div class="card-icon">◉</div></div>
+            <div class="field"><label for="kuboUrl">KUBO RPC API URL</label><input id="kuboUrl" value="http://127.0.0.1:5001/api/v0" placeholder="http://127.0.0.1:5001/api/v0"><small>Cần cài và chạy Kubo/IPFS Desktop trên máy, đồng thời bật CORS cho origin đang chạy website.</small></div>
+            <div class="form-actions"><button class="btn btn-secondary" id="saveKubo">Lưu URL Kubo</button><button class="btn btn-secondary" id="testKubo">Kiểm tra Kubo</button></div>
+            <div id="kuboResult" class="result"></div>
+            <div class="callout warn" style="margin-top:15px"><b>Quyền riêng tư:</b> IPFS không phải kho riêng tư mặc định. File được thêm vào node có thể được chia sẻ qua mạng/gateway nếu được cung cấp. Chỉ tải bản sao đã được phép công khai hoặc đã mã hóa; không tải bản chính nhạy cảm. Mặc định ứng dụng không tải tệp lên IPFS.</div>
+            <div class="notice" style="margin-top:12px"><b>Thiết lập Kubo trên máy local:</b> chạy <span class="mono">ipfs daemon</span>. Nếu trình duyệt bị CORS chặn, thêm origin đang dùng vào Kubo, ví dụ khi dùng VS Code Live Server ở cổng 5500:<br><span class="mono">ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://127.0.0.1:5500","http://localhost:5500"]'</span><br><span class="mono">ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET","POST","PUT"]'</span><br>Sau đó khởi động lại daemon. Thay origin theo đúng địa chỉ Live Server.</div>
+          </article>
+        </div>
+        <div class="callout" style="margin-top:16px">Ứng dụng giữ nguyên Smart Contract ban đầu. Contract chỉ nhận documentId và SHA-256, không có trường CID; CID (nếu có) được giữ ở bộ nhớ cục bộ của trình duyệt. Muốn lưu CID và thông tin chữ ký số lâu dài on-chain cần nâng cấp và triển khai Smart Contract mới.</div>
+      </section>
+
+      <section class="page" id="view-scope">
+        <div class="page-head"><div><div class="eyebrow">05 / CONCEPTS</div><h2>Phạm vi đề tài</h2><p>Phân loại đúng nội dung giảng viên gửi, tách biệt nghiệp vụ tài liệu điện tử và khái niệm Digital Twin.</p></div></div>
+        <div class="grid two">
+          <article class="card"><div class="card-head"><div><h3>Hai loại tài liệu trong phạm vi ứng dụng</h3><p>Phân loại tài liệu theo các khái niệm được cung cấp trong đề tài.</p></div><div class="card-icon">▤</div></div>
+            <div class="kv"><span><b>01 · Bản sao điện tử từ bản chính</b></span><b>Văn bản điện tử được số hóa từ giấy tờ, tài liệu bản chính và được cơ quan có thẩm quyền ký số chứng thực.</b></div>
+            <div class="kv"><span><b>02 · Bản sao y chữ ký số</b></span><b>Văn bản điện tử được ký số bởi người có thẩm quyền theo quy định được giảng viên dẫn chiếu tại Nghị định 30/2020/NĐ-CP.</b></div>
+          </article>
+          <article class="card"><div class="card-head"><div><h3>Khái niệm ngoài phạm vi</h3><p>Giữ đúng thuật ngữ mà giảng viên cung cấp.</p></div><div class="card-icon">◇</div></div>
+            <b style="font-size:12px">Song sinh số (Digital Twin)</b><p class="muted" style="font-size:11px">Trong một số ngữ cảnh kỹ thuật, đây là mô hình ảo mô phỏng đối tượng vật lý theo thời gian thực, ví dụ nhà máy hoặc thiết bị. Khái niệm này không phải loại bản sao tài liệu điện tử trong hệ thống hiện tại.</p>
+            <div class="divider"></div><b style="font-size:12px">Vai trò của công nghệ</b><div class="kv"><span>SHA-256</span><b>Tạo dấu vân tay nội dung file.</b></div><div class="kv"><span>Ethereum</span><b>Ghi nhận Hash, owner của ví, timestamp và lịch sử phiên bản.</b></div><div class="kv"><span>IPFS / Kubo</span><b>Lưu trữ phân tán tùy chọn; không phải Blockchain và không tự bảo đảm bí mật.</b></div><div class="kv"><span>Chữ ký số</span><b>Phải được tạo và thẩm định bằng hạ tầng/chứng thư số phù hợp.</b></div>
+          </article>
+        </div>
+      </section>
+      <footer class="footer"><b>BLOCKNOTARY · SINGLE-FILE HTML EDITION</b><span>Mở trực tiếp bằng trình duyệt · Ethereum Sepolia · SHA-256 · DocumentNotary</span></footer>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  'use strict';
+  const CHAIN_ID = 11155111;
+  const CHAIN_HEX = '0xaa36a7';
+  const DEFAULT_CONTRACT = '0x8176C5e7d73c365775e9E72E7ef792174AdfAfaB';
+  const ABI = [
+    {type:'function',name:'registerDocument',stateMutability:'nonpayable',inputs:[{name:'documentId',type:'bytes32'},{name:'fileHash',type:'bytes32'}],outputs:[]},
+    {type:'function',name:'addVersion',stateMutability:'nonpayable',inputs:[{name:'documentId',type:'bytes32'},{name:'newFileHash',type:'bytes32'}],outputs:[]},
+    {type:'function',name:'verifyDocument',stateMutability:'view',inputs:[{name:'documentId',type:'bytes32'},{name:'versionNumber',type:'uint64'},{name:'candidateHash',type:'bytes32'}],outputs:[{name:'',type:'bool'}]},
+    {type:'function',name:'getDocument',stateMutability:'view',inputs:[{name:'documentId',type:'bytes32'}],outputs:[{name:'exists',type:'bool'},{name:'owner',type:'address'},{name:'versionCount',type:'uint64'},{name:'latestFileHash',type:'bytes32'},{name:'latestTimestamp',type:'uint64'}]},
+    {type:'function',name:'getVersionHistory',stateMutability:'view',inputs:[{name:'documentId',type:'bytes32'}],outputs:[{name:'',type:'tuple[]',components:[{name:'versionNumber',type:'uint64'},{name:'fileHash',type:'bytes32'},{name:'recordedBy',type:'address'},{name:'timestamp',type:'uint64'}]}]}
+  ];
+  const $ = id => document.getElementById(id);
+  const state = {account:'',provider:null,signer:null,contract:null,contractExists:false,selectedOriginal:null,selectedCopy:null,copyHash:'',originalHash:'',verifyFile:null,verifyHash:'',docCode:'',docInfo:null,history:[],lastTx:'',lastReceipt:null,connecting:false};
+  let toastTimer;
+  let walletProvider = null;
+  let attachedWalletProvider = null;
+  const announcedWallets = [];
+  let cachedMetaMaskProvider = null;
+
+  function isMetaMaskDetail(detail) {
+    return !!detail?.provider && (
+      String(detail.info?.rdns || '').toLowerCase() === 'io.metamask' ||
+      /metamask/i.test(String(detail.info?.name || '')) ||
+      detail.provider?.isMetaMask === true
+    );
+  }
+
+  // EIP-6963 discovery happens while the page is loading, NOT after the user
+  // clicks Connect. This keeps eth_requestAccounts inside the click gesture.
+  window.addEventListener('eip6963:announceProvider', event => {
+    const detail = event.detail;
+    if (!detail?.provider) return;
+    if (!announcedWallets.some(x => x.info?.uuid === detail.info?.uuid && x.provider === detail.provider)) {
+      announcedWallets.push(detail);
+    }
+    if (isMetaMaskDetail(detail)) {
+      cachedMetaMaskProvider = detail.provider;
+      if (typeof setConnectionStatus === 'function' && !state.account) {
+        setConnectionStatus('Đã phát hiện MetaMask. Ví đã sẵn sàng; nhấn “Kết nối MetaMask” để cấp quyền.', 'info');
+      }
+    }
+  });
+
+  function findMetaMaskProvider() {
+    if (cachedMetaMaskProvider) return cachedMetaMaskProvider;
+    const injected = window.ethereum;
+    const injectedList = Array.isArray(injected?.providers) ? injected.providers : [];
+    const direct = injectedList.find(p => p?.isMetaMask) || (injected?.isMetaMask ? injected : null);
+    if (direct) { cachedMetaMaskProvider = direct; return direct; }
+    const announced = announcedWallets.find(isMetaMaskDetail);
+    if (announced?.provider) { cachedMetaMaskProvider = announced.provider; return announced.provider; }
+    // Dự phòng: một số bản MetaMask/trình duyệt (Brave, Edge, ví khác ghi đè) không đặt cờ isMetaMask.
+    // Nếu chỉ có đúng một provider thì dùng luôn thay vì báo "không tìm thấy".
+    if (injectedList.length) return injectedList[0];
+    if (injected && typeof injected.request === 'function') return injected;
+    if (announcedWallets.length === 1) return announcedWallets[0].provider;
+    return null;
+  }
+
+  // Chờ provider tối đa `ms` mili-giây (extension có thể inject chậm sau khi trang tải).
+  function waitForProvider(ms) {
+    return new Promise(resolve => {
+      const started = Date.now();
+      (function poll() {
+        requestMetaMaskAnnouncement();
+        const p = findMetaMaskProvider();
+        if (p) return resolve(p);
+        if (Date.now() - started >= ms) return resolve(null);
+        setTimeout(poll, 150);
+      })();
+    });
+  }
+
+  function setConnectionStatus(message, type='info') {
+    const el = $('walletConnectionStatus');
+    if (!el) return;
+    el.hidden = false;
+    el.className = 'connection-status show ' + type;
+    el.textContent = message;
+  }
+
+  function requestMetaMaskAnnouncement() {
+    try { window.dispatchEvent(new Event('eip6963:requestProvider')); } catch (e) {}
+    // Some extensions announce late on file://; retry during page startup.
+  }
+  requestMetaMaskAnnouncement();
+  window.addEventListener('load', requestMetaMaskAnnouncement, {once:true});
+  setTimeout(requestMetaMaskAnnouncement, 250);
+  setTimeout(requestMetaMaskAnnouncement, 900);
+  window.addEventListener('ethereum#initialized', () => { findMetaMaskProvider(); });
+
+  function walletErrorMessage(error) {
+    const code = Number(error?.code);
+    if (code === 4001) return 'Bạn đã từ chối yêu cầu trong MetaMask. Mở lại nút Kết nối và chọn xác nhận.';
+    if (code === -32002) return 'MetaMask đang có một yêu cầu chờ xử lý. Hãy mở cửa sổ/biểu tượng MetaMask và xác nhận hoặc từ chối yêu cầu đang chờ.';
+    if (code === 4100) return 'MetaMask chưa cấp quyền tài khoản cho trang này. Mở MetaMask → Connected sites/Trang web đã kết nối → cấp quyền cho trang hiện tại, sau đó thử lại.';
+    if (code === 4900 || code === 4901) return 'MetaMask đang mất kết nối với mạng. Kiểm tra Internet, mở khóa ví và thử lại.';
+    if (code === 4902) return 'MetaMask chưa thêm mạng Sepolia. Hãy thêm Sepolia trong danh sách mạng rồi kết nối lại.';
+    return error?.message || 'Không thể kết nối MetaMask. Hãy chạy Chẩn đoán MetaMask để xem nguyên nhân.';
+  }
+
+  function attachWalletEvents(provider) {
+    if (!provider?.on || attachedWalletProvider === provider) return;
+    attachedWalletProvider = provider;
+    provider.on('accountsChanged', async accounts => {
+      state.account = accounts?.[0] || '';
+      state.signer = null; state.contract = null;
+      if (!state.account) {
+        state.provider = null;
+        $('walletShort').textContent = 'Chưa kết nối ví';
+        $('connectBtn').textContent = 'Kết nối MetaMask ↗';
+        $('networkPill').classList.remove('online');
+        $('networkText').textContent = 'Chưa kết nối Sepolia';
+        $('chainWallet').textContent = 'Chưa kết nối';
+        $('chainAccount').textContent = '—';
+      } else {
+        state.provider = new ethers.BrowserProvider(provider);
+        try { state.signer = await state.provider.getSigner(); } catch {}
+        $('walletShort').textContent = short(state.account);
+        $('connectBtn').textContent = 'Đã kết nối ' + short(state.account);
+        $('chainWallet').textContent = 'Đã kết nối';
+        $('chainAccount').textContent = state.account;
+      }
+      renderDashboard();
+    });
+    provider.on('chainChanged', chainId => {
+      state.provider = null; state.signer = null; state.contract = null; state.contractExists = false;
+      $('networkPill').classList.remove('online');
+      $('networkText').textContent = 'Mạng vừa thay đổi';
+      $('chainNetwork').textContent = 'Chain ID hiện tại: ' + String(chainId);
+      toast('Mạng ví vừa thay đổi. Nhấn Kết nối MetaMask để đồng bộ lại Sepolia.', true);
+    });
+  }
+
+  function toast(message, isError=false) { const el=$('toast'); el.textContent=message; el.className='toast show'+(isError?' error':''); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.className='toast',4400); }
+  function showResult(id, message, type='info') { const el=$(id); el.className='result show '+type; el.innerHTML=message; }
+  function clearResult(id) { const el=$(id); el.className='result'; el.textContent=''; }
+  function esc(s) { return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function short(a) { return a ? a.slice(0,6)+'…'+a.slice(-4) : '—'; }
+  function fmtDate(ts) { return new Date(Number(ts)*1000).toLocaleString('vi-VN',{dateStyle:'medium',timeStyle:'medium'}); }
+  function fmtSize(n) { return n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(2)} MB`; }
+  function docId(code) { if(!code||!code.trim()) throw new Error('Vui lòng nhập mã hồ sơ.'); return ethers.keccak256(ethers.toUtf8Bytes(code.trim())); }
+  function sha256Fallback(input) {
+    // SHA-256 thuần JavaScript để hỗ trợ mở HTML trực tiếp bằng file:// khi Web Crypto bị hạn chế.
+    const K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const bitLength = input.length * 8;
+    const paddedLength = Math.ceil((input.length + 9) / 64) * 64;
+    const msg = new Uint8Array(paddedLength);
+    msg.set(input); msg[input.length] = 0x80;
+    const view = new DataView(msg.buffer);
+    view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x100000000));
+    view.setUint32(paddedLength - 4, bitLength >>> 0);
+    const rotr = (x,n) => (x >>> n) | (x << (32-n));
+    const W = new Uint32Array(64);
+    for (let off=0; off<paddedLength; off+=64) {
+      for (let i=0;i<16;i++) W[i]=view.getUint32(off+i*4);
+      for (let i=16;i<64;i++) {
+        const x=W[i-15], y=W[i-2];
+        const s0=rotr(x,7)^rotr(x,18)^(x>>>3);
+        const s1=rotr(y,17)^rotr(y,19)^(y>>>10);
+        W[i]=(W[i-16]+s0+W[i-7]+s1)>>>0;
+      }
+      let [a,b,c,d,e,f,g,h]=H;
+      for(let i=0;i<64;i++) {
+        const S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+        const ch=(e&f)^(~e&g);
+        const t1=(h+S1+ch+K[i]+W[i])>>>0;
+        const S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+        const maj=(a&b)^(a&c)^(b&c);
+        const t2=(S0+maj)>>>0;
+        h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+      }
+      H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+      H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+    }
+    const out=new Uint8Array(32); const outView=new DataView(out.buffer);
+    H.forEach((v,i)=>outView.setUint32(i*4,v));
+    return out;
+  }
+  async function sha256(file) {
+    if(!file) return '';
+    const bytes=await file.arrayBuffer();
+    const digest=window.crypto?.subtle
+      ? new Uint8Array(await window.crypto.subtle.digest('SHA-256',bytes))
+      : sha256Fallback(new Uint8Array(bytes));
+    return '0x'+Array.from(digest).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  function contractAddress() { const v=$('contractAddress').value.trim(); if(!ethers.isAddress(v)) throw new Error('Địa chỉ Smart Contract không hợp lệ.'); return ethers.getAddress(v); }
+  function needEthers() { if(!window.ethers) throw new Error('Không tải được thư viện ethers.js từ CDN. Kiểm tra Internet hoặc thử tải lại trang.'); }
+  async function connectWallet() {
+    if (state.connecting) return state.account;
+    state.connecting = true;
+    const button = $('connectBtn');
+    if (button) { button.disabled = true; button.textContent = 'Đang kết nối…'; }
+    setConnectionStatus('Đang tìm MetaMask trong trình duyệt hiện tại…');
+    let requestTimer = null;
+    try {
+      // IMPORTANT: use the synchronously injected provider first. Calling
+      // eth_requestAccounts immediately in the click gesture helps MetaMask
+      // show its permission popup instead of losing transient user activation.
+      // Provider must already be cached by the startup EIP-6963 discovery.
+      // Never await provider discovery after a click: doing so can lose the
+      // browser's transient user activation and prevent MetaMask's popup.
+      let injectedProvider = findMetaMaskProvider();
+      if (!injectedProvider) {
+        // MetaMask mở popup từ background nên không cần giữ "user activation": chờ thêm tối đa 4 giây.
+        injectedProvider = await waitForProvider(4000);
+      }
+      if (!injectedProvider) {
+        requestMetaMaskAnnouncement();
+        const help = location.protocol === 'file:'
+          ? 'Trang chưa nhận được provider MetaMask trước khi bạn nhấn nút. Hãy tải lại file, chờ thông báo “MetaMask đã sẵn sàng”, rồi nhấn Kết nối. Kiểm tra quyền Allow access to file URLs.'
+          : 'Trang chưa nhận được provider MetaMask trước khi bạn nhấn nút. Hãy tải lại trang, chờ MetaMask sẵn sàng rồi thử lại.';
+        throw new Error(help);
+      }
+
+      walletProvider = injectedProvider;
+      // Important: this request is made synchronously in the button click call
+      // stack, before the first await in connectWallet().
+      let requestPromise;
+      try {
+        requestPromise = walletProvider.request({method:'eth_requestAccounts', params:[]});
+      } catch (e) {
+        throw new Error(walletErrorMessage(e));
+      }
+      setConnectionStatus('Đã gửi yêu cầu kết nối trực tiếp tới MetaMask. Hãy xác nhận trong cửa sổ ví nếu được hỏi…');
+      const accounts = await Promise.race([
+        requestPromise,
+        new Promise((_, reject) => {
+          requestTimer = setTimeout(() => reject(new Error(
+            'MetaMask chưa phản hồi yêu cầu kết nối sau 25 giây. Hãy nhấn biểu tượng con cáo trên thanh công cụ Chrome để mở MetaMask và xử lý yêu cầu đang chờ. Nếu không có yêu cầu nào, mở MetaMask, mở khóa ví, đóng tab HTML, tải lại file rồi thử lại. Nếu MetaMask báo đang có yêu cầu chờ, hãy xử lý yêu cầu cũ trước.'
+          )), 25000);
+        })
+      ]).catch(e => { throw new Error(walletErrorMessage(e)); })
+        .finally(() => { if (requestTimer) clearTimeout(requestTimer); });
+
+      if (!Array.isArray(accounts) || !accounts.length || !accounts[0]) {
+        throw new Error('MetaMask không trả về tài khoản. Hãy mở khóa ví và chấp thuận kết nối.');
+      }
+
+      setConnectionStatus('Đã cấp quyền tài khoản. Đang kiểm tra mạng Ethereum Sepolia…');
+      let chainId;
+      try { chainId = await walletProvider.request({method:'eth_chainId'}); }
+      catch (e) { throw new Error(walletErrorMessage(e)); }
+      if (String(chainId).toLowerCase() !== CHAIN_HEX) {
+        setConnectionStatus('Đã nhận tài khoản. Đang yêu cầu chuyển sang Ethereum Sepolia…');
+        try {
+          await walletProvider.request({method:'wallet_switchEthereumChain',params:[{chainId:CHAIN_HEX}]});
+        } catch (e) {
+          if (Number(e?.code) === 4902 || /unrecognized chain|not been added|chain.*not.*added/i.test(String(e?.message || ''))) {
+            try {
+              await walletProvider.request({method:'wallet_addEthereumChain',params:[{
+                chainId:CHAIN_HEX,
+                chainName:'Sepolia',
+                nativeCurrency:{name:'Sepolia Ether',symbol:'ETH',decimals:18},
+                rpcUrls:['https://ethereum-sepolia-rpc.publicnode.com'],
+                blockExplorerUrls:['https://sepolia.etherscan.io']
+              }]});
+            } catch (addError) { throw new Error(walletErrorMessage(addError)); }
+          } else { throw new Error(walletErrorMessage(e)); }
+        }
+        chainId = await walletProvider.request({method:'eth_chainId'});
+      }
+      if (String(chainId).toLowerCase() !== CHAIN_HEX) {
+        throw new Error('MetaMask chưa chuyển sang Ethereum Sepolia. Hãy chọn Sepolia trong ví rồi kết nối lại.');
+      }
+
+      state.account = accounts[0];
+      $('walletShort').textContent = short(state.account);
+      $('connectBtn').textContent = 'Đã kết nối ' + short(state.account);
+      $('networkPill').classList.add('online');
+      $('networkText').textContent = 'Sepolia đã kết nối';
+      $('statWallet').textContent = 'ONLINE';
+      $('statWalletHint').textContent = short(state.account);
+      $('dashWallet').textContent = state.account;
+      $('chainWallet').textContent = 'Đã kết nối';
+      $('chainAccount').textContent = state.account;
+      $('chainNetwork').textContent = 'Ethereum Sepolia · đúng chain ID';
+      $('dashChain').textContent = 'Đã kết nối · 11155111';
+
+      if (!window.ethers) {
+        setConnectionStatus('MetaMask đã kết nối và đang ở Sepolia (' + short(state.account) + '), nhưng ethers.js chưa tải được. Kiểm tra Internet/CDN; ví đã kết nối nhưng thao tác Smart Contract chưa thể chạy.', 'error');
+        toast('Ví đã kết nối; thiếu ethers.js nên chưa thao tác được Smart Contract.', true);
+        renderDashboard();
+        return state.account;
+      }
+
+      state.provider = new ethers.BrowserProvider(walletProvider);
+      state.signer = await state.provider.getSigner();
+      state.account = await state.signer.getAddress();
+      attachWalletEvents(walletProvider);
+      renderDashboard();
+      setConnectionStatus('Kết nối MetaMask thành công: ' + state.account + ' · Ethereum Sepolia · Chain ID 11155111. Đang kiểm tra Smart Contract…', 'success');
+      toast('Đã kết nối MetaMask trên Ethereum Sepolia.');
+      checkContract(false).then(ok => {
+        if (ok) setConnectionStatus('MetaMask đã kết nối: ' + state.account + '. Smart Contract có bytecode trên Sepolia.', 'success');
+        else setConnectionStatus('MetaMask đã kết nối: ' + state.account + '. Tuy nhiên chưa xác minh được Smart Contract trên Sepolia; kiểm tra địa chỉ Contract hoặc RPC trong mục Blockchain & IPFS.', 'error');
+      });
+      return state.account;
+    } catch (e) {
+      const message = e.message || walletErrorMessage(e);
+      setConnectionStatus('Không thể kết nối MetaMask: ' + message, 'error');
+      throw e;
+    } finally {
+      if (requestTimer) clearTimeout(requestTimer);
+      state.connecting = false;
+      if (button) {
+        button.disabled = false;
+        if (!state.account) button.textContent = 'Kết nối MetaMask ↗';
+        else button.textContent = 'Đã kết nối ' + short(state.account);
+      }
+    }
+  }
+
+  async function diagnoseWallet() {
+    const provider = findMetaMaskProvider();
+    const origin = location.protocol === 'file:' ? 'file:// (mở trực tiếp từ ổ đĩa)' : location.origin;
+    const lines = [
+      '<b>Địa chỉ trang:</b> <span class="mono">' + esc(origin) + '</span>',
+      '<b>Ethers.js:</b> ' + (window.ethers ? 'Đã tải' : '<span style="color:#ff9ba7">Chưa tải — kiểm tra Internet/CDN</span>'),
+      '<b>Provider ví:</b> ' + (provider ? 'Đã phát hiện' : '<span style="color:#ff9ba7">Không phát hiện</span>'),
+      '<b>window.ethereum:</b> ' + (window.ethereum ? 'Có' : 'Không'),
+      '<b>MetaMask:</b> ' + (provider?.isMetaMask ? 'Được nhận diện' : provider ? 'Có provider nhưng chưa xác nhận là MetaMask' : 'Không khả dụng')
+    ];
+    if (provider) {
+      try {
+        const [chainId, accounts] = await Promise.all([
+          provider.request({method:'eth_chainId'}),
+          provider.request({method:'eth_accounts'})
+        ]);
+        lines.push('<b>Chain ID:</b> <span class="mono">' + esc(chainId) + '</span> ' + (String(chainId).toLowerCase() === CHAIN_HEX ? '· Sepolia' : '· Chưa phải Sepolia'));
+        lines.push('<b>Quyền tài khoản:</b> ' + (accounts?.length ? esc(short(accounts[0])) : 'Chưa cấp quyền cho trang này'));
+      } catch (e) {
+        lines.push('<b>Lỗi đọc provider:</b> ' + esc(walletErrorMessage(e)));
+      }
+    }
+    if (location.protocol === 'file:') {
+      lines.push('<br><b>Cách chạy trực tiếp:</b> không cần Live Server. Mở chrome://extensions → MetaMask → Chi tiết → bật <b>Allow access to file URLs / Cho phép truy cập URL tệp</b>, rồi đóng tab và mở lại file HTML. Chrome yêu cầu quyền này để tiện ích được phép hoạt động trên file://.');
+    } else {
+      lines.push('<br><b>Khuyến nghị:</b> trong Chrome, mở chrome://extensions → MetaMask → Details → Site access; chọn On all sites hoặc On specific sites và cho phép ' + esc(location.origin) + '.');
+    }
+    showResult('walletDiagnostic', lines.join('<br>'), provider && window.ethers ? 'info' : 'no');
+  }
+  async function getContract(write=false) {
+    needEthers();
+    if(!state.provider || !state.account) await connectWallet();
+    const net=await state.provider.getNetwork();
+    if(Number(net.chainId)!==CHAIN_ID) throw new Error('Ví đang ở sai mạng. Hãy chuyển sang Sepolia.');
+    const address=contractAddress();
+    const code=await state.provider.getCode(address);
+    if(code==='0x') throw new Error('Không tìm thấy bytecode tại địa chỉ Contract này trên Sepolia. Hãy kiểm tra địa chỉ hoặc triển khai Smart Contract.');
+    state.contract=new ethers.Contract(address,ABI,write?state.signer:state.provider);
+    state.contractExists=true;
+    return state.contract;
+  }
+  async function checkContract(show=true) {
+    try {
+      needEthers();
+      let provider=state.provider;
+      const injected = walletProvider || findMetaMaskProvider();
+      if(!provider && injected) provider=new ethers.BrowserProvider(injected);
+      if(!provider) throw new Error('Hãy kết nối MetaMask trước để kiểm tra hợp đồng.');
+      const net=await provider.getNetwork(); if(Number(net.chainId)!==CHAIN_ID) throw new Error('Ví chưa ở Ethereum Sepolia (Chain ID 11155111).');
+      const address=contractAddress(); const code=await provider.getCode(address);
+      if(code==='0x') throw new Error('Địa chỉ không có Smart Contract bytecode trên Sepolia.');
+      state.provider=provider; state.contractExists=true;
+      $('dashContract').textContent=short(address); $('contractExplorer').href='https://sepolia.etherscan.io/address/'+address;
+      if(show) showResult('contractCheck',`<b>Đã tìm thấy Smart Contract trên Sepolia.</b><br>Địa chỉ: <span class="mono">${esc(address)}</span><br>Bytecode: ${code.length} ký tự hex.`, 'ok');
+      return true;
+    } catch(e) { state.contractExists=false; if(show) showResult('contractCheck',esc(e.message),'no'); return false; }
+  }
+  async function loadDocument(code) {
+    if(!code?.trim()) throw new Error('Nhập mã hồ sơ trước khi tra cứu.');
+    const c=await getContract(false); const id=docId(code); const d=await c.getDocument(id);
+    if(!d.exists) { state.docInfo=null; state.history=[]; state.docCode=code.trim(); renderDashboard(); renderHistory(); throw new Error('Không tìm thấy hồ sơ có mã này trên Smart Contract.'); }
+    const rows=await c.getVersionHistory(id);
+    state.docCode=code.trim(); state.docInfo={id,owner:d.owner,versionCount:Number(d.versionCount),latestHash:d.latestFileHash,latestTimestamp:Number(d.latestTimestamp)};
+    state.history=rows.map(v=>({number:Number(v.versionNumber),hash:v.fileHash,owner:v.recordedBy,timestamp:Number(v.timestamp)}));
+    renderDashboard(); renderHistory();
+    return state.docInfo;
+  }
+  async function readFileMeta(file, target, mode) {
+    if(!file) { $(target).innerHTML=''; return; }
+    const h=await sha256(file);
+    if(mode==='original') state.originalHash=h; else {state.copyHash=h; state.selectedCopy=file;}
+    $(target).innerHTML=`<div class="fileline"><div class="filebadge">${esc((file.name.split('.').pop()||'FILE').slice(0,4).toUpperCase())}</div><div style="min-width:0"><strong>${esc(file.name)}</strong><small>${fmtSize(file.size)} · SHA-256 đã tính trên thiết bị</small></div><span class="pill">Đã đọc</span></div>`;
+    if(mode==='copy') { $('copyHash').textContent=h; $('hashState').textContent='SHA-256 đã sẵn sàng'; $('copyHashBtn').disabled=false; $('registerBtn').disabled=!(state.copyHash && $('docCode').value.trim()); }
+    if(mode==='original') { $('originalMeta').dataset.hash=h; $('originalMeta').dataset.name=file.name; }
+  }
+  function setFileInput(inputId,file) { const dt=new DataTransfer(); dt.items.add(file); $(inputId).files=dt.files; }
+  function wireDrop(dropId,inputId,metaId,mode) {
+    const zone=$(dropId),input=$(inputId);
+    input.addEventListener('change',async()=>{const f=input.files?.[0]; if(!f)return; try{await readFileMeta(f,metaId,mode);}catch(e){toast(e.message,true);}});
+    zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag');});
+    zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));
+    zone.addEventListener('drop',async e=>{e.preventDefault();zone.classList.remove('drag');const f=e.dataTransfer.files?.[0];if(!f)return;setFileInput(inputId,f);try{await readFileMeta(f,metaId,mode);}catch(err){toast(err.message,true);}});
+  }
+  async function uploadCopyToIpfs(file) {
+    if(!window.KuboRpcClient?.create) throw new Error('Chưa tải được Kubo RPC Client từ CDN.');
+    const url=$('kuboUrl').value.trim(); if(!url) throw new Error('Nhập Kubo RPC API URL.');
+    const client=window.KuboRpcClient.create({url});
+    const added=await client.add(file,{pin:true});
+    return added.cid?.toString?.() || String(added.cid || '');
+  }
+  function openLocalFileDB() {
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB) return reject(new Error('Trình duyệt không hỗ trợ IndexedDB.'));
+      const request=indexedDB.open('BlockNotaryLocalArchive',1);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('documents'))db.createObjectStore('documents',{keyPath:'documentId'});};
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('Không mở được IndexedDB.'));
+    });
+  }
+  async function saveFilesToIndexedDB(documentId,code,originalFile,copyFile) {
+    const db=await openLocalFileDB();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('documents','readwrite');
+      const store=tx.objectStore('documents');
+      const get=store.get(documentId);
+      get.onsuccess=()=>{
+        const previous=get.result||{};
+        store.put({
+          documentId,code,
+          original:originalFile?{blob:originalFile.slice(0,originalFile.size,originalFile.type),name:originalFile.name,type:originalFile.type,size:originalFile.size}:previous.original||null,
+          copy:copyFile?{blob:copyFile.slice(0,copyFile.size,copyFile.type),name:copyFile.name,type:copyFile.type,size:copyFile.size}:previous.copy||null,
+          updatedAt:new Date().toISOString()
+        });
+      };
+      tx.oncomplete=()=>{db.close();resolve(true);};
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('Không lưu được tệp trong IndexedDB.'));};
+      tx.onabort=()=>{db.close();reject(tx.error||new Error('Giao dịch IndexedDB bị hủy.'));};
+    });
+  }
+  async function getLocalFilesFromIndexedDB(documentId) {
+    const db=await openLocalFileDB();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('documents','readonly'); const req=tx.objectStore('documents').get(documentId);
+      req.onsuccess=()=>{const result=req.result||null;db.close();resolve(result);};
+      req.onerror=()=>{db.close();reject(req.error||new Error('Không đọc được kho tệp cục bộ.'));};
+    });
+  }
+  function localArchiveHtml(documentId,data) {
+    if(!data) return '<div class="notice" style="margin-top:10px">Không tìm thấy tệp lưu cục bộ trên trình duyệt này. Dữ liệu Blockchain vẫn có thể được tra cứu độc lập.</div>';
+    const original=data.original?`<button class="btn btn-secondary" data-download-local="original" data-document-id="${esc(documentId)}">Tải bản chính</button>`:'';
+    const copy=data.copy?`<button class="btn btn-secondary" data-download-local="copy" data-document-id="${esc(documentId)}">Tải bản sao</button>`:'';
+    return `<div class="notice" style="margin-top:10px"><b>Kho lưu ngoài chuỗi (IndexedDB local):</b><br>${data.original?'Có bản chính đã lưu.':'Không có bản chính trong kho local.'} ${data.copy?'Có bản sao đã lưu.':'Không có bản sao trong kho local.'}<div class="form-actions">${original}${copy}</div><span class="muted">Chỉ khả dụng trên đúng trình duyệt và thiết bị đã tạo hồ sơ.</span></div>`;
+  }
+  async function downloadLocalFile(documentId,kind) {
+    const data=await getLocalFilesFromIndexedDB(documentId);
+    const item=data?.[kind]; if(!item?.blob) throw new Error('Không tìm thấy tệp lưu trong kho cục bộ của trình duyệt này.');
+    const url=URL.createObjectURL(item.blob); const a=document.createElement('a');a.href=url;a.download=item.name||`blocknotary-${kind}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  function saveLocalRecord(payload) {
+    try {
+      const key='blocknotary_local_records_v2'; const current=JSON.parse(localStorage.getItem(key)||'{}');
+      if(!current[payload.documentId]) current[payload.documentId]={code:payload.code,items:[]};
+      current[payload.documentId].code=payload.code;
+      current[payload.documentId].items.push(payload);
+      localStorage.setItem(key,JSON.stringify(current));
+    } catch(e) { console.warn('Không lưu được metadata cục bộ:',e); }
+  }
+  function getLocalRecord(id) { try { return JSON.parse(localStorage.getItem('blocknotary_local_records_v2')||'{}')[id] || null; } catch { return null; } }
+  async function registerDocument(event) {
+    event.preventDefault();
+    $('registerBtn').disabled=true;
+    $('registerBtn').textContent='Đang xử lý…';
+    try {
+      if(!state.account) await connectWallet();
+      const code=$('docCode').value.trim(); const file=state.selectedCopy || $('copyFile').files?.[0];
+      if(!code) throw new Error('Nhập mã hồ sơ.'); if(!file) throw new Error('Chọn bản sao điện tử đã ký số.');
+      if(!state.copyHash) await readFileMeta(file,'copyMeta','copy');
+      const id=docId(code); const c=await getContract(true); const existing=await c.getDocument(id);
+      if(existing.exists && existing.owner.toLowerCase()!==state.account.toLowerCase()) throw new Error('Hồ sơ đã tồn tại và ví hiện tại không phải chủ sở hữu ban đầu.');
+      let cid='';
+      if($('uploadIpfs').checked) {
+        const agreed=$('uploadIpfs').dataset.confirmed==='yes';
+        if(!agreed) { const ok=confirm('Bạn đang tải BẢN SAO lên IPFS. Nội dung có thể được truy cập công khai qua mạng/gateway. Không tải tài liệu mật hoặc dữ liệu cá nhân nhạy cảm. Tiếp tục?'); if(!ok) throw new Error('Đã hủy tải lên IPFS.'); $('uploadIpfs').dataset.confirmed='yes'; }
+        showResult('createResult','Đang tải bản sao điện tử lên Kubo/IPFS…','info'); cid=await uploadCopyToIpfs(file);
+      }
+      const tx=existing.exists?await c.addVersion(id,state.copyHash):await c.registerDocument(id,state.copyHash);
+      $('registerBtn').disabled=true; $('registerBtn').textContent='Đang chờ xác nhận block…';
+      const receipt=await tx.wait(); state.lastTx=receipt.hash; state.lastReceipt=receipt;
+      const type=$('docType').value;
+      let archiveStatus='Tệp chưa được lưu cục bộ';
+      try { await saveFilesToIndexedDB(id,code,$('originalFile').files?.[0]||null,file); archiveStatus='Bản chính (nếu có) và bản sao đã lưu vào IndexedDB trên trình duyệt này'; }
+      catch(storageError) { console.warn(storageError); archiveStatus='Không lưu được tệp vào IndexedDB: '+storageError.message; }
+      saveLocalRecord({documentId:id,code,title:$('docTitle').value.trim(),type,recipient:$('recipient').value.trim(),authority:$('authority').value.trim(),signerName:$('signerName').value.trim(),note:$('recordNote').value.trim(),copyFileName:file.name,copyHash:state.copyHash,originalFileName:$('originalFile').files?.[0]?.name||'',originalHash:state.originalHash||'',cid,owner:state.account,txHash:receipt.hash,version:existing.exists?Number(existing.versionCount)+1:1,savedAt:new Date().toISOString(),archiveStatus});
+      await loadDocument(code);
+      $('createSummary').className=''; $('createSummary').innerHTML=`<div class="kv"><span>Mã hồ sơ</span><b>${esc(code)}</b></div><div class="kv"><span>Loại tài liệu</span><b>${type==='copy-from-original'?'Bản sao điện tử từ bản chính':'Bản sao y chữ ký số'}</b></div><div class="kv"><span>Chủ ví on-chain</span><b class="mono">${esc(state.account)}</b></div><div class="kv"><span>Phiên bản</span><b>v${existing.exists?Number(existing.versionCount)+1:1}</b></div><div class="kv"><span>Hash bản sao</span><b class="mono">${esc(state.copyHash)}</b></div><div class="kv"><span>Kho ngoài chuỗi</span><b>${esc(archiveStatus)}</b></div><div class="kv"><span>IPFS CID</span><b class="mono">${cid?esc(cid):'Không sử dụng'}</b></div><div class="kv"><span>Transaction</span><b class="mono">${esc(receipt.hash)}</b></div><div class="form-actions"><button class="btn btn-secondary" data-download-local="copy" data-document-id="${esc(id)}">Tải lại bản sao từ kho cục bộ</button>${$('originalFile').files?.[0]?`<button class="btn btn-secondary" data-download-local="original" data-document-id="${esc(id)}">Tải lại bản chính</button>`:''}</div><a href="https://sepolia.etherscan.io/tx/${receipt.hash}" target="_blank" rel="noopener">Mở giao dịch trên Sepolia Etherscan ↗</a>`;
+      showResult('createResult','<b>Giao dịch đã được xác nhận trên Sepolia.</b><br>Smart Contract chỉ nhận documentId và SHA-256; file không được gửi lên Blockchain.','ok');
+      $('dashTx').textContent=short(receipt.hash); $('lastTx').textContent=receipt.hash; toast('Đã ghi nhận tài liệu trên Sepolia.');
+    } catch(e) { console.error(e); showResult('createResult',esc(e.shortMessage||e.message||'Có lỗi xảy ra.'),'no'); toast(e.shortMessage||e.message||'Không thể ghi nhận hồ sơ.',true); }
+    finally { $('registerBtn').disabled=!(state.copyHash && $('docCode').value.trim()); $('registerBtn').textContent='Ghi nhận lên Sepolia ↗'; }
+  }
+  function renderDashboard() {
+    $('statDocs').textContent=state.docInfo?'01':'00'; $('statDocHint').textContent=state.docInfo?'Đã tìm thấy trên Smart Contract':'Chưa tra cứu hồ sơ'; $('statVersions').textContent=state.docInfo?String(state.docInfo.versionCount).padStart(2,'0'):'00';
+    $('statWallet').textContent=state.account?'ONLINE':'OFFLINE'; $('statWalletHint').textContent=state.account?short(state.account):'Chưa kết nối MetaMask';
+    $('dashWallet').textContent=state.account||'Chưa kết nối'; $('dashTx').textContent=state.lastTx?short(state.lastTx):'Chưa có';
+    if(state.docInfo) $('statDocHint').textContent=`Mã ${state.docCode} · ${state.docInfo.versionCount} phiên bản`;
+  }
+  function renderHistory() {
+    const el=$('historyList');
+    if(!state.history.length){el.className='empty';el.innerHTML='<b>Chưa có dữ liệu lịch sử</b>Tra cứu mã hồ sơ để hiển thị phiên bản.';$('historySummary').innerHTML='';return;}
+    el.className='timeline';
+    el.innerHTML=[...state.history].reverse().map((v,i)=>`<div class="timeline-item"><div class="rail"><span class="dot"></span></div><div class="timeline-body"><div class="row between"><strong>Phiên bản ${v.number} ${i===0?'<span class="pill">MỚI NHẤT</span>':''}</strong><small>${fmtDate(v.timestamp)}</small></div><p>${esc(v.hash)}</p><small>Người ghi nhận: <span class="mono">${esc(v.owner)}</span></small></div></div>`).join('');
+    $('historySummary').innerHTML=`<div class="callout">Tìm thấy <b>${state.history.length} phiên bản</b> · Chủ sở hữu hồ sơ: <span class="mono">${esc(state.docInfo?.owner||'')}</span></div>`;
+  }
+  function setVersionOptions() {
+    const sel=$('verifyVersion'); sel.innerHTML='<option value="">Chọn phiên bản đối chiếu</option>'+state.history.map(v=>`<option value="${v.number}">Phiên bản ${v.number} · ${fmtDate(v.timestamp)}</option>`).join('');
+    sel.disabled=!state.history.length; $('verifyBtn').disabled=!(state.verifyHash&&state.history.length);
+  }
+  function updateVerifyFile(file) {
+    if(!file) return;
+    state.verifyFile=file; state.verifyHash=''; $('verifyFileMeta').innerHTML=`<div class="fileline"><div class="filebadge">FILE</div><div style="min-width:0"><strong>${esc(file.name)}</strong><small>${fmtSize(file.size)} · Đang tạo SHA-256</small></div></div>`;
+    sha256(file).then(h=>{state.verifyHash=h;$('verifyHash').textContent=h;$('verifyFileMeta').innerHTML=`<div class="fileline"><div class="filebadge">FILE</div><div style="min-width:0"><strong>${esc(file.name)}</strong><small>${fmtSize(file.size)} · SHA-256 sẵn sàng</small></div></div>`;$('verifyBtn').disabled=!state.history.length;}).catch(e=>toast(e.message,true));
+  }
+  async function verifyOnChain() {
+    try {
+      if(!state.verifyHash) throw new Error('Chọn file cần xác minh.'); if(!state.history.length) throw new Error('Tra cứu hồ sơ trước.');
+      const version=Number($('verifyVersion').value); if(!version) throw new Error('Chọn phiên bản cần đối chiếu.');
+      const c=await getContract(false); const id=docId($('verifyCode').value.trim());
+      const ok=await c.verifyDocument(id,version,state.verifyHash);
+      if(ok) showResult('verifyResult',`<b>HỢP LỆ · HASH TRÙNG KHỚP</b><br>File có cùng SHA-256 với phiên bản ${version} đã được ghi nhận trên Sepolia. Điều này chỉ xác minh tính toàn vẹn của nội dung file ở phiên bản được chọn.`,'ok');
+      else showResult('verifyResult','<b>KHÔNG KHỚP</b><br>Hash của file không trùng với phiên bản đã chọn, hoặc hồ sơ/phiên bản không hợp lệ.','no');
+    } catch(e) { showResult('verifyResult',esc(e.shortMessage||e.message),'no'); toast(e.shortMessage||e.message,true); }
+  }
+  function showView(view) {
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='view-'+view));
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+    const names={dashboard:'TỔNG QUAN',create:'TIẾP NHẬN & CHỨNG THỰC',verify:'XÁC MINH TÀI LIỆU',history:'LỊCH SỬ PHIÊN BẢN',chain:'BLOCKCHAIN & IPFS',scope:'PHẠM VI & TÀI LIỆU'};
+    $('crumbName').textContent=names[view]||'TỔNG QUAN'; window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
+  $('connectBtn').dataset.bnMainConnectBound='1';
+  $('connectBtn').addEventListener('click',async event=>{event.preventDefault();try{await connectWallet();}catch(e){console.error('BlockNotary MetaMask connection error:',e);toast(e.message||walletErrorMessage(e),true);}});
+  $('diagnoseWallet').addEventListener('click',()=>diagnoseWallet().catch(e=>showResult('walletDiagnostic',esc(e.message||String(e)),'no')));
+  $('createForm').addEventListener('submit',registerDocument);
+  document.addEventListener('click',e=>{const btn=e.target.closest('[data-download-local]');if(!btn)return;downloadLocalFile(btn.dataset.documentId,btn.dataset.downloadLocal).then(()=>toast('Đã tải tệp từ kho IndexedDB cục bộ.')).catch(err=>toast(err.message,true));});
+  $('docCode').addEventListener('input',()=>{$('registerBtn').disabled=!(state.copyHash && $('docCode').value.trim());});
+  wireDrop('originalDrop','originalFile','originalMeta','original');
+  wireDrop('copyDrop','copyFile','copyMeta','copy');
+  $('copyHashBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(state.copyHash);toast('Đã sao chép SHA-256.');}catch{toast('Trình duyệt không cho phép sao chép tự động.',true);}});
+  $('resetCreate').addEventListener('click',()=>{ $('createForm').reset(); state.selectedCopy=null;state.copyHash='';state.originalHash='';$('copyMeta').innerHTML='';$('originalMeta').innerHTML='';$('copyHash').textContent='Chưa chọn bản sao điện tử.';$('hashState').textContent='Đang chờ tệp';$('copyHashBtn').disabled=true;$('registerBtn').disabled=true;clearResult('createResult');$('createSummary').className='empty';$('createSummary').innerHTML='<b>Chưa có hồ sơ mới</b>Chọn bản sao điện tử và kết nối MetaMask để bắt đầu.';});
+  $('lookupBtn').addEventListener('click',async()=>{try{const d=await loadDocument($('verifyCode').value.trim());showResult('lookupResult',`<b>Đã tìm thấy hồ sơ.</b><br>Chủ ví: <span class="mono">${esc(d.owner)}</span><br>Số phiên bản: ${d.versionCount}<br>Hash mới nhất: <span class="mono">${esc(d.latestHash)}</span>`,'ok');const localArchive=await getLocalFilesFromIndexedDB(d.id).catch(()=>null);$('verifyDocMeta').innerHTML=`<div class="kv"><span>Chủ sở hữu ví</span><b class="mono">${esc(d.owner)}</b></div><div class="kv"><span>Timestamp mới nhất</span><b>${fmtDate(d.latestTimestamp)}</b></div>${localArchiveHtml(d.id,localArchive)}`;setVersionOptions();}catch(e){showResult('lookupResult',esc(e.message),'no');$('verifyDocMeta').innerHTML='';setVersionOptions();}});
+  $('verifyFile').addEventListener('change',e=>updateVerifyFile(e.target.files?.[0]));
+  const verifyZone=$('verifyDrop');verifyZone.addEventListener('dragover',e=>{e.preventDefault();verifyZone.classList.add('drag');});verifyZone.addEventListener('dragleave',()=>verifyZone.classList.remove('drag'));verifyZone.addEventListener('drop',e=>{e.preventDefault();verifyZone.classList.remove('drag');const f=e.dataTransfer.files?.[0];if(f){setFileInput('verifyFile',f);updateVerifyFile(f);}});
+  $('verifyBtn').addEventListener('click',verifyOnChain);
+  $('historyBtn').addEventListener('click',async()=>{try{const d=await loadDocument($('historyCode').value.trim());const localArchive=await getLocalFilesFromIndexedDB(d.id).catch(()=>null);$('historySummary').innerHTML=`<div class="callout">Tìm thấy <b>${state.history.length} phiên bản</b> · Chủ sở hữu hồ sơ: <span class="mono">${esc(d.owner)}</span></div>${localArchiveHtml(d.id,localArchive)}`;toast('Đã tải lịch sử từ Blockchain.');}catch(e){$('historySummary').innerHTML='';$('historyList').className='empty';$('historyList').innerHTML='<b>Không thể tải lịch sử</b>'+esc(e.message);toast(e.message,true);}});
+  $('saveContract').addEventListener('click',()=>{try{const a=contractAddress();localStorage.setItem('blocknotary_contract_address',a);$('contractAddress').value=a;$('dashContract').textContent=short(a);toast('Đã lưu địa chỉ Contract.');}catch(e){toast(e.message,true);}});
+  $('checkContract').addEventListener('click',()=>checkContract(true));
+  $('saveKubo').addEventListener('click',()=>{localStorage.setItem('blocknotary_kubo_url',$('kuboUrl').value.trim());toast('Đã lưu URL Kubo.');});
+  $('testKubo').addEventListener('click',async()=>{try{if(!window.KuboRpcClient?.create)throw new Error('Kubo RPC Client không tải được từ CDN.');const client=window.KuboRpcClient.create({url:$('kuboUrl').value.trim()});const id=await client.id();showResult('kuboResult',`<b>Kết nối Kubo thành công.</b><br>Peer ID: <span class="mono">${esc(id.id||'Đã nhận phản hồi')}</span>`,'ok');}catch(e){showResult('kuboResult',esc(e.message||'Không kết nối được Kubo. Kiểm tra daemon, URL và CORS.'),'no');}});
+  $('contractAddress').value=localStorage.getItem('blocknotary_contract_address')||DEFAULT_CONTRACT;
+  $('dashContract').textContent=short($('contractAddress').value);
+  $('contractExplorer').href='https://sepolia.etherscan.io/address/'+$('contractAddress').value;
+  $('kuboUrl').value=localStorage.getItem('blocknotary_kubo_url')||'http://127.0.0.1:5001/api/v0';
+  if($('docCode')) $('uploadIpfs')?.addEventListener('change',e=>{if(!e.target.checked)e.target.dataset.confirmed='no';});
+  // Do not request wallet permissions on page load; connect only after a user click.
+  // Provider listeners are attached after the user chooses to connect.
+  renderDashboard();
+  waitForProvider(2500).then(p => {
+    if (state.account) return;
+    if (p) {
+      setConnectionStatus('MetaMask đã sẵn sàng. Nhấn “Kết nối MetaMask” để cấp quyền.', 'info');
+    } else if (location.protocol === 'file:') {
+      setConnectionStatus('Không thấy MetaMask vì trang đang mở bằng file://. Cách 1: chrome://extensions → MetaMask → Chi tiết → bật “Allow access to file URLs”, rồi tải lại trang. Cách 2 (khuyên dùng): chạy "python -m http.server 8000" trong thư mục chứa file rồi mở http://localhost:8000/ tên-file.html.', 'error');
+    } else {
+      setConnectionStatus('Chưa thấy MetaMask trong trình duyệt này. Hãy cài/bật tiện ích MetaMask và mở khóa ví, rồi tải lại trang.', 'error');
+    }
+  });
+})();
+</script>
+<script>
+(() => {
+  const button = document.getElementById('connectBtn');
+  const status = document.getElementById('walletConnectionStatus');
+  if (!button || !status || button.dataset.bnMainConnectBound === '1') return;
+  let cachedProvider = null;
+  const isMetaMask = d => !!d?.provider && (
+    String(d.info?.rdns || '').toLowerCase() === 'io.metamask' ||
+    /metamask/i.test(String(d.info?.name || '')) || d.provider?.isMetaMask === true
+  );
+  const capture = e => { if (isMetaMask(e.detail)) cachedProvider = e.detail.provider; };
+  window.addEventListener('eip6963:announceProvider', capture);
+  const readInjected = () => {
+    const w = window.ethereum;
+    const list = Array.isArray(w?.providers) ? w.providers : [];
+    cachedProvider = list.find(p => p?.isMetaMask) || (w?.isMetaMask ? w : cachedProvider);
+  };
+  const requestAnnouncement = () => {
+    readInjected();
+    try { window.dispatchEvent(new Event('eip6963:requestProvider')); } catch (e) {}
+  };
+  requestAnnouncement();
+  window.addEventListener('load', requestAnnouncement, {once:true});
+  setTimeout(requestAnnouncement, 250);
+  setTimeout(requestAnnouncement, 900);
+  const show = (message, error=false) => {
+    status.hidden = false;
+    status.className = 'connection-status show ' + (error ? 'error' : '');
+    status.textContent = message;
+  };
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    readInjected();
+    const provider = cachedProvider;
+    if (!provider) {
+      requestAnnouncement();
+      show('Chưa nhận được MetaMask provider. Hãy tải lại trang, chờ trang báo ví sẵn sàng rồi nhấn Kết nối.', true);
+      return;
+    }
+    let request;
+    try {
+      // Must be invoked directly in this click handler, without awaiting discovery.
+      request = provider.request({method:'eth_requestAccounts', params:[]});
+    } catch (error) {
+      show('MetaMask báo lỗi: ' + (error?.message || String(error)), true);
+      return;
+    }
+    show('Đã gửi yêu cầu kết nối trực tiếp tới MetaMask. Hãy xác nhận trong ví…');
+    request.then(async accounts => {
+      if (!accounts?.[0]) throw new Error('MetaMask chưa trả về tài khoản.');
+      const chainId = await provider.request({method:'eth_chainId'});
+      show('Đã kết nối MetaMask: ' + accounts[0] + ' · Chain ID ' + chainId + '. Tải lại trang để khởi tạo đầy đủ BlockNotary.', false);
+    }).catch(error => {
+      const code = Number(error?.code);
+      const message = code === 4001 ? 'Bạn đã từ chối kết nối.' : code === -32002 ? 'MetaMask đang có yêu cầu kết nối khác chờ xử lý. Mở MetaMask và xử lý yêu cầu đó.' : (error?.message || String(error));
+      show('Không kết nối được MetaMask: ' + message, true);
+    });
+  });
+  window.addEventListener('error', e => show('Lỗi JavaScript: ' + (e.message || 'Không rõ lỗi'), true));
+})();
+</script>
+</body>
+</html>
