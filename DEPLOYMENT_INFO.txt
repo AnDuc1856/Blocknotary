@@ -5,9 +5,14 @@ Smart Contract : DocumentNotary
 Mạng           : Ethereum Sepolia (testnet)
 Chain ID       : 11155111 (hex: 0xaa36a7)
 Etherscan      : https://sepolia.etherscan.io/address/0x8176C5e7d73c365775e9E72E7ef792174AdfAfaB
+
+Ví triển khai  : 0x95Fca5e8f19ffE0A9Aea99Feac7bBa704F9F0410
+Tx triển khai  : 0xaed33a3b9b1cbc21d943482b499ca2f223f4bdeaf37ee3197547f16dfa5d0210
+Block          : 12055488
+Ngày triển khai: 03/11/2026 (UTC)
+Phí deploy     : 0.009719988103679872 ETH (Gas price 1.5 Gwei)
+Xem giao dịch  : https://sepolia.etherscan.io/tx/0xaed33a3b9b1cbc21d943482b499ca2f223f4bdeaf37ee3197547f16dfa5d0210
+
 Web demo       : https://anduc1856.github.io/Blocknotary/
 Mã nguồn       : DocumentNotary.sol
 ABI            : DocumentNotaryABI.json
-Ví triển khai  : (điền địa chỉ ví đã deploy)
-Tx triển khai  : (điền mã giao dịch deploy)
-Ngày triển khai: (điền ngày)

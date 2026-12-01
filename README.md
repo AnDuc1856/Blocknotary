@@ -13,6 +13,7 @@ Web giúp ghi nhận và xác minh tính toàn vẹn của tài liệu số bằ
 | `DocumentNotary.sol` | Mã nguồn Smart Contract (Solidity) |
 | `DocumentNotaryABI.json` | ABI của Smart Contract |
 | `DEPLOYMENT_INFO.txt` | Địa chỉ contract, Chain ID, thông tin triển khai |
+| `README.md` | Hướng dẫn chạy và sử dụng |
 
 ## Đối chiếu yêu cầu đề bài
 
