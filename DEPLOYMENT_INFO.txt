@@ -1,0 +1,13 @@
+THÔNG TIN TRIỂN KHAI - BLOCKNOTARY
+
+Smart Contract : DocumentNotary
+Địa chỉ        : 0x8176C5e7d73c365775e9E72E7ef792174AdfAfaB
+Mạng           : Ethereum Sepolia (testnet)
+Chain ID       : 11155111 (hex: 0xaa36a7)
+Etherscan      : https://sepolia.etherscan.io/address/0x8176C5e7d73c365775e9E72E7ef792174AdfAfaB
+Web demo       : https://anduc1856.github.io/Blocknotary/
+Mã nguồn       : DocumentNotary.sol
+ABI            : DocumentNotaryABI.json
+Ví triển khai  : (điền địa chỉ ví đã deploy)
+Tx triển khai  : (điền mã giao dịch deploy)
+Ngày triển khai: (điền ngày)

@@ -1,0 +1,64 @@
+[
+  {
+    "type": "function",
+    "name": "registerDocument",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      { "name": "documentId", "type": "bytes32" },
+      { "name": "fileHash", "type": "bytes32" }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "addVersion",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      { "name": "documentId", "type": "bytes32" },
+      { "name": "newFileHash", "type": "bytes32" }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "verifyDocument",
+    "stateMutability": "view",
+    "inputs": [
+      { "name": "documentId", "type": "bytes32" },
+      { "name": "versionNumber", "type": "uint64" },
+      { "name": "candidateHash", "type": "bytes32" }
+    ],
+    "outputs": [{ "name": "", "type": "bool" }]
+  },
+  {
+    "type": "function",
+    "name": "getDocument",
+    "stateMutability": "view",
+    "inputs": [{ "name": "documentId", "type": "bytes32" }],
+    "outputs": [
+      { "name": "exists", "type": "bool" },
+      { "name": "owner", "type": "address" },
+      { "name": "versionCount", "type": "uint64" },
+      { "name": "latestFileHash", "type": "bytes32" },
+      { "name": "latestTimestamp", "type": "uint64" }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "getVersionHistory",
+    "stateMutability": "view",
+    "inputs": [{ "name": "documentId", "type": "bytes32" }],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "components": [
+          { "name": "versionNumber", "type": "uint64" },
+          { "name": "fileHash", "type": "bytes32" },
+          { "name": "recordedBy", "type": "address" },
+          { "name": "timestamp", "type": "uint64" }
+        ]
+      }
+    ]
+  }
+]
